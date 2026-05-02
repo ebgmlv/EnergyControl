@@ -1,0 +1,29 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Установка системных зависимостей для CatBoost
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    cmake \
+    libatlas-base-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Копирование зависимостей и установка
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
+
+# Копирование кода
+COPY apiE.py .
+COPY data/ ./data/
+
+# Переменные окружения
+ENV PYTHONUNBUFFERED=1 \
+    MODEL_PATH=./data \
+    DATA_PATH=./data
+
+# Экспозиция порта
+EXPOSE 8000
+
+# Запуск приложения
+CMD ["uvicorn", "apiE:app", "--host", "0.0.0.0", "--port", "8000"]

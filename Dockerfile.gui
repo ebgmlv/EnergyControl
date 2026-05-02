@@ -1,0 +1,21 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Копирование зависимостей и установка
+COPY requirements-gui.txt .
+RUN pip install --no-cache-dir -r requirements-gui.txt
+
+# Копирование кода
+COPY gui.py .
+
+# Переменные окружения
+# BASE_URL будет передаваться через docker-compose
+ENV PYTHONUNBUFFERED=1 \
+    STREAMLIT_SERVER_PORT=8501 \
+    STREAMLIT_SERVER_ADDRESS=0.0.0.0
+
+EXPOSE 8501
+
+# Запуск Streamlit
+CMD ["streamlit", "run", "gui.py", "--server.port=8501", "--server.address=0.0.0.0"]

@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Backend - FastAPI
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: energy-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Монтируем data для горячей перезагрузки моделей/данных (опционально)
+      - ./data:/app/data:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/geojson"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend - Streamlit
+  gui:
+    build:
+      context: .
+      dockerfile: Dockerfile.gui
+    container_name: energy-gui
+    ports:
+      - "8501:8501"
+    environment:
+      # Важно: указываем URL backend для контейнера
+      - BASE_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+# Опционально: именованная сеть для изоляции
+networks:
+  default:
+    name: energy-network
+    driver: bridge
